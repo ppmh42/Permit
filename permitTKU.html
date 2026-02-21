@@ -1,0 +1,230 @@
+﻿<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>महावितरण</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+body{font-family:Arial;margin:10px;background:#f4f6f9;}
+header{background:#c0392b;color:white;text-align:center;padding:12px;font-weight:bold;font-size:18px;}
+#tabs{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+.tabBtn{padding:6px 12px;border:none;border-radius:4px;color:white;cursor:pointer;font-weight:bold;position:relative;}
+.tabBtn.active{text-decoration:underline;}
+.tabBtn .closeTab{position:absolute;top:-6px;right:-6px;background:#fff;color:#000;border-radius:50%;width:18px;height:18px;font-size:12px;line-height:18px;text-align:center;cursor:pointer;}
+.tabContent{display:none;margin-top:10px;}
+.tabContent.active{display:block;}
+.section{background:#fff;padding:12px;margin-top:12px;border-radius:8px;box-shadow:0 0 6px rgba(0,0,0,0.1);}
+.section-header{display:flex;justify-content:space-between;align-items:center;}
+.iconBtn{width:36px;height:36px;border:none;border-radius:6px;font-size:18px;color:white;cursor:pointer;}
+.undo{background:#f39c12;}
+.resetTop{background:#e74c3c;}
+.row{display:flex;gap:10px;margin-bottom:8px;}
+.field{flex:1;}
+label{font-weight:bold;font-size:14px;}
+input{width:100%;padding:6px;margin-top:3px;border-radius:4px;border:1px solid #ccc;}
+.emp input{margin-top:6px;}
+.note{font-size:13px;margin-top:6px;}
+.bottomBtns{text-align:center;margin-top:15px;}
+.bottomBtns button{padding:10px 18px;margin:5px;border:none;border-radius:6px;color:white;cursor:pointer;font-weight:bold;}
+.saveGallery{background:#27ae60;}
+.reset{background:#e74c3c;}
+.share{background:#25D366;}
+.footerNote{margin-top:20px;text-align:center;font-size:10px;}
+.footerNote small{font-size:8px;}
+</style>
+</head>
+<body>
+<header>महाराष्ट्र राज्य वीज वितरण कंपनी मर्या.</header>
+
+<div style="text-align:center;margin-top:10px;">
+<button id="addTabBtn" style="padding:8px 12px;">Add New Permit</button>
+</div>
+
+<div id="tabs"></div>
+<div id="tabContents"></div>
+
+<div class="footerNote">
+तांत्रिक कामगार युनियन ५०५९
+<small>प्रमोद पानसरे, प्रसिद्धीप्रमुख पिंपरी विभाग</small>
+</div>
+
+<script>
+let tabCounter = 0;
+const colors=["#c0392b","#27ae60","#2980b9","#000000","#8e44ad","#d35400"];
+const tabsDiv = document.getElementById("tabs");
+const tabContentsDiv = document.getElementById("tabContents");
+
+function addNewTab(){
+  tabCounter++;
+  const tabId = "tab"+tabCounter;
+  const color = colors[tabCounter%colors.length];
+
+  // Tab Button
+  const btn = document.createElement("button");
+  btn.className="tabBtn";
+  btn.style.background=color;
+  btn.innerText="परमिट "+tabCounter;
+  btn.dataset.tab=tabId;
+
+  // Close icon
+  const closeBtn = document.createElement("span");
+  closeBtn.className="closeTab";
+  closeBtn.innerText="×";
+  closeBtn.onclick=(e)=>{
+    e.stopPropagation();
+    removeTab(tabId,btn);
+  };
+  btn.appendChild(closeBtn);
+
+  btn.onclick=()=>switchTab(tabId);
+
+  tabsDiv.appendChild(btn);
+
+  // Tab Content
+  const content = document.createElement("div");
+  content.className="tabContent";
+  content.id=tabId;
+  content.innerHTML = getFormHTML(tabCounter);
+
+  tabContentsDiv.appendChild(content);
+
+  switchTab(tabId);
+}
+
+// Switch Tab
+function switchTab(tabId){
+  document.querySelectorAll(".tabBtn").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".tabContent").forEach(c=>c.classList.remove("active"));
+
+  const btn = document.querySelector(`.tabBtn[data-tab='${tabId}']`);
+  if(btn) btn.classList.add("active");
+  const content = document.getElementById(tabId);
+  if(content) content.classList.add("active");
+
+  attachEvents(content); // attach save/reset/undo/share events to this tab
+}
+
+// Remove Tab
+function removeTab(tabId,btn){
+  const content = document.getElementById(tabId);
+  if(content) content.remove();
+  if(btn) btn.remove();
+  // Switch to first remaining tab
+  const firstTab = document.querySelector(".tabBtn");
+  if(firstTab) switchTab(firstTab.dataset.tab);
+}
+
+// Form HTML
+function getFormHTML(tabNum){
+return `
+<div class="section">
+<div class="section-header">
+<button type="button" class="iconBtn undo">↩</button>
+<h3>परमिट घेणे</h3>
+<button type="button" class="iconBtn resetTop">🗑</button>
+</div>
+<div class="row">
+<div class="field"><label>तारीख</label><input type="date" name="permit_date"></div>
+<div class="field"><label>वेळ</label><input type="time" name="permit_time"></div>
+</div>
+<label>फिडर</label>
+<input type="text" name="feeder">
+<label>परमिट बुक नंबर</label>
+<input type="text" name="book_no">
+<label>परमिट नंबर</label>
+<input type="text" name="permit_no">
+<label>परमिट घेणार</label>
+<input type="text" name="receiver">
+<label>परमिट देणार</label>
+<input type="text" name="giver">
+<label>ऑपरेटरने दिलेला कोडवर्ड</label>
+<input type="text" name="operator_code">
+<label>तुमचा कोडवर्ड</label>
+<input type="text" name="your_code">
+<label>कर्मचारी</label>
+<div class="emp">
+<input type="text" name="emp1">
+<input type="text" name="emp2">
+<input type="text" name="emp3">
+</div>
+<div class="note"><b>सूचना</b><br>कामाच्या ठिकाणी अर्थिंग करणे<br>हँडग्लोस वापरा, अर्थरॉड वापरा</div>
+</div>
+<div class="section">
+<h3>परमिट रिटर्न</h3>
+<div class="row">
+<div class="field"><label>तारीख</label><input type="date" name="return_date"></div>
+<div class="field"><label>वेळ</label><input type="time" name="return_time"></div>
+</div>
+</div>
+<div class="bottomBtns">
+<button type="button" class="reset">Reset</button>
+<button type="button" class="saveGallery">Save to Gallery</button>
+<button type="button" class="share">Share to WhatsApp</button>
+</div>`;
+}
+
+// Attach events to each tab content
+function attachEvents(content){
+const form = content;
+
+// Local Draft
+let lastResetData=null;
+form.querySelectorAll("input").forEach(inp=>{
+inp.oninput=()=>{ 
+let data={};
+form.querySelectorAll("input").forEach(i=>data[i.name]=i.value);
+form.dataset.draft=JSON.stringify(data);
+};
+});
+
+// Reset
+form.querySelector(".resetTop").onclick = fullReset;
+form.querySelector(".reset").onclick = fullReset;
+function fullReset(){
+lastResetData={};
+form.querySelectorAll("input").forEach(i=>lastResetData[i.name]=i.value);
+form.querySelectorAll("input").forEach(i=>i.value="");
+form.dataset.draft=null;
+}
+
+// Undo
+form.querySelector(".undo").onclick=()=>{
+if(lastResetData){
+Object.keys(lastResetData).forEach(k=>{
+const inp=form.querySelector(`[name='${k}']`);
+if(inp) inp.value=lastResetData[k];
+});
+form.dataset.draft=JSON.stringify(lastResetData);
+alert("Reset केलेला डेटा परत आला");
+}else{alert("Undo करण्यासाठी डेटा नाही");}
+};
+
+// Save to Gallery
+form.querySelector(".saveGallery").onclick=async()=>{
+let canvas=await html2canvas(form);
+let img=canvas.toDataURL("image/png");
+let link=document.createElement("a");
+link.href=img;
+let d=new Date();
+let filename="Permit_Tab"+tabCounter+"_"+d.getFullYear()+(d.getMonth()+1)+d.getDate()+"_"+d.getHours()+d.getMinutes()+d.getSeconds()+".png";
+link.download=filename;
+link.click();
+alert("Screenshot Save झाला. Gallery / Download folder मध्ये पहा.");
+};
+
+// Share to WhatsApp
+form.querySelector(".share").onclick=()=>{
+let text="";
+form.querySelectorAll("input").forEach(i=>text+=i.name+" : "+i.value+"\n");
+window.open("https://wa.me/?text="+encodeURIComponent(text));
+};
+}
+
+document.getElementById("addTabBtn").onclick=addNewTab;
+
+// Add first tab by default
+addNewTab();
+</script>
+</body>
+</html>
